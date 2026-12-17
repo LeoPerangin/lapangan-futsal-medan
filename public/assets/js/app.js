@@ -264,72 +264,6 @@
     }, 540);
   }
 
-  function initSmoothWheelScroll() {
-    if (!global.addEventListener || !global.requestAnimationFrame) return;
-    const reduceMotion = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduceMotion) return;
-
-    const isTouchOnly = global.matchMedia && global.matchMedia('(pointer: coarse)').matches;
-    if (isTouchOnly) return;
-
-    let currentY = global.scrollY || global.pageYOffset || 0;
-    let targetY = currentY;
-    let rafId = null;
-
-    function maxScrollY() {
-      return Math.max(0, document.documentElement.scrollHeight - global.innerHeight);
-    }
-
-    function step() {
-      const diff = targetY - currentY;
-      if (Math.abs(diff) < 0.6) {
-        currentY = targetY;
-        global.scrollTo(0, currentY);
-        rafId = null;
-        return;
-      }
-      currentY += diff * 0.14;
-      global.scrollTo(0, currentY);
-      rafId = global.requestAnimationFrame(step);
-    }
-
-    global.addEventListener('scroll', () => {
-      if (rafId === null) {
-        currentY = global.scrollY || global.pageYOffset || 0;
-        targetY = currentY;
-      }
-    }, { passive: true });
-
-    global.addEventListener('wheel', (e) => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey) return;
-      const target = e.target;
-      if (target && target.closest && target.closest('#futsalMap, .custom-scroll, select, textarea')) {
-        return;
-      }
-      const detailModal = document.getElementById('courtDetailModal');
-      const authModal = document.getElementById('authModal');
-      if ((detailModal && !detailModal.classList.contains('hidden')) || (authModal && !authModal.classList.contains('hidden'))) {
-        return;
-      }
-      const limit = maxScrollY();
-      if (limit <= 0) return;
-
-      e.preventDefault();
-      let delta = e.deltaY;
-      if (e.deltaMode === 1) delta *= 32;
-      if (e.deltaMode === 2) delta *= global.innerHeight;
-
-      if (rafId === null) {
-        currentY = global.scrollY || global.pageYOffset || 0;
-        targetY = currentY;
-      }
-      targetY = Math.max(0, Math.min(limit, targetY + delta));
-      if (rafId === null) {
-        rafId = global.requestAnimationFrame(step);
-      }
-    }, { passive: false });
-  }
-
   function initMap() {
     const mapEl = document.getElementById('futsalMap');
     if (!mapEl || typeof global.L === 'undefined') return;
@@ -595,7 +529,6 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     bindEvents();
-    initSmoothWheelScroll();
     initMap();
     renderCourts();
     if (cfg.initialWeather && cfg.initialWeather.medan) {

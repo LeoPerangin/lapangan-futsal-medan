@@ -21,7 +21,7 @@ $medanWeather = $medanWeather ?? null;
 $medanCurrent = is_array($medanWeather['medan'] ?? null) ? $medanWeather['medan'] : null;
 ?>
 <!doctype html>
-<html lang="id" class="scroll-smooth">
+<html lang="id">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -58,7 +58,7 @@ $medanCurrent = is_array($medanWeather['medan'] ?? null) ? $medanWeather['medan'
   <?php endif; ?>
 
   <style>
-    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+    html { scroll-padding-top: 84px; }
     body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #0F172A; background: #F8FAFC; }
     .nav-blur { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px); }
     .blur-locked {
@@ -169,7 +169,6 @@ $medanCurrent = is_array($medanWeather['medan'] ?? null) ? $medanWeather['medan'
       will-change: transform, opacity;
     }
     @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
       .hero-bg-motion, .hero-glow-layer, .court-ripple { animation: none; transform: none; }
       .court-card, .court-card .court-card-img, .modal-backdrop, .modal-panel { transition: none; transform: none; opacity: 1; }
     }

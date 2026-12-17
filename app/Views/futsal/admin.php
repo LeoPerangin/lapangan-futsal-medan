@@ -16,7 +16,7 @@ $surfaceTypes = $surface_types ?? [];
 $facilities = $facilities ?? [];
 ?>
 <!doctype html>
-<html lang="id" class="scroll-smooth">
+<html lang="id">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -26,7 +26,7 @@ $facilities = $facilities ?? [];
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+    html { scroll-padding-top: 80px; }
     body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: #F8FAFC; color: #0F172A; }
     .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
@@ -58,7 +58,6 @@ $facilities = $facilities ?? [];
       transform: translate3d(0, 0, 0) scale(1);
     }
     @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
       .admin-court-row, .modal-backdrop, .modal-panel { transition: none; transform: none; opacity: 1; }
     }
   </style>
