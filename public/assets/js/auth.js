@@ -1,28 +1,10 @@
 /**
  * FutsalMedan Authentication & Session Controller
- * Mengelola Login, Daftar (Register), Logout, sesi JWT, tombol akun demo,
+ * Mengelola Login, Daftar (Register), Logout, sesi JWT,
  * dan pembaruan reaktif UI (Navbar + Blur Gate) via /api/v1/auth/*.
  */
 (function (global) {
   'use strict';
-
-  const DEMO_ACCOUNTS = {
-    penyewa: {
-      email: 'andi@penyewa.id',
-      password: 'Password123!',
-      label: 'Penyewa (Andi Pratama)',
-    },
-    pengelola: {
-      email: 'mata.futsal@pengelola.id',
-      password: 'Password123!',
-      label: 'Pengelola (MaTa Futsal)',
-    },
-    admin: {
-      email: 'admin@futsalmedan.id',
-      password: 'Password123!',
-      label: 'Admin FutsalMedan',
-    },
-  };
 
   const state = {
     user: null,
@@ -336,18 +318,6 @@
     }
   }
 
-  function fillDemoCredentials(accountKey) {
-    const demo = DEMO_ACCOUNTS[accountKey];
-    if (!demo) return;
-    setAuthMode('login');
-    const emailEl = document.getElementById('loginEmail');
-    const passEl = document.getElementById('loginPassword');
-    if (emailEl) emailEl.value = demo.email;
-    if (passEl) passEl.value = demo.password;
-    clearAuthFeedback();
-    showToast(`Kredensial demo ${demo.label} diisikan. Klik Masuk Sekarang.`, 'info');
-  }
-
   function consumePendingAction() {
     const action = state.pendingAction;
     state.pendingAction = null;
@@ -600,10 +570,6 @@
 
     document.getElementById('loginForm')?.addEventListener('submit', handleLoginSubmit);
     document.getElementById('registerForm')?.addEventListener('submit', handleRegisterSubmit);
-
-    document.querySelectorAll('[data-demo-account]').forEach((btn) => {
-      btn.addEventListener('click', () => fillDemoCredentials(btn.dataset.demoAccount));
-    });
 
     document.querySelectorAll('[data-toggle-pw]').forEach((btn) => {
       btn.addEventListener('click', () => togglePasswordVisibility(btn.dataset.togglePw, btn));

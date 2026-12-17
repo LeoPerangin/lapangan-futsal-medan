@@ -431,15 +431,6 @@ $medanCurrent = is_array($medanWeather['medan'] ?? null) ? $medanWeather['medan'
             Masuk Sekarang
           </button>
         </form>
-
-        <div class="pt-3 border-t border-slate-100">
-          <div class="text-[11px] font-bold text-muted mb-2">Isi Cepat Akun Demo (Password123!):</div>
-          <div class="grid grid-cols-3 gap-2">
-            <button type="button" data-demo-account="penyewa" class="px-2 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold border border-emerald-200">Penyewa</button>
-            <button type="button" data-demo-account="pengelola" class="px-2 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-bold border border-amber-200">Pengelola</button>
-            <button type="button" data-demo-account="admin" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold border border-slate-200">Admin</button>
-          </div>
-        </div>
       </div>
 
       <!-- Register Panel -->
