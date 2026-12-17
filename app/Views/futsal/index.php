@@ -58,6 +58,7 @@ $medanCurrent = is_array($medanWeather['medan'] ?? null) ? $medanWeather['medan'
   <?php endif; ?>
 
   <style>
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
     body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #0F172A; background: #F8FAFC; }
     .nav-blur { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px); }
     .blur-locked {
@@ -75,6 +76,78 @@ $medanCurrent = is_array($medanWeather['medan'] ?? null) ? $medanWeather['medan'
     }
     .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+
+    /* Interactive Futsal Court Cards */
+    .court-card {
+      position: relative;
+      cursor: pointer;
+      transition:
+        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.25s ease,
+        opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+    }
+    .court-card.card-reveal-pending {
+      opacity: 0;
+      transform: translate3d(0, 22px, 0) scale(0.98);
+    }
+    .court-card.card-revealed {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    .court-card.card-revealed:hover {
+      transform: translate3d(0, -6px, 0);
+      border-color: #6EE7B7;
+      box-shadow: 0 18px 34px -12px rgba(5, 150, 105, 0.22), 0 6px 14px -6px rgba(15, 23, 42, 0.08);
+    }
+    .court-card.card-revealed:active,
+    .court-card.court-card-pressed {
+      transform: translate3d(0, -1px, 0) scale(0.975);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.28), 0 10px 24px -8px rgba(5, 150, 105, 0.25);
+      border-color: #10B981;
+    }
+    .court-card .court-card-img {
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .court-card:hover .court-card-img {
+      transform: scale(1.06);
+    }
+
+    @keyframes courtRipple {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0.75; }
+      100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
+    }
+    .court-ripple {
+      position: absolute;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.28) 0%, rgba(16, 185, 129, 0.14) 60%, transparent 100%);
+      pointer-events: none;
+      z-index: 20;
+      animation: courtRipple 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Smooth Modal Backdrop & Panel */
+    .modal-backdrop {
+      opacity: 0;
+      transition: opacity 240ms ease;
+    }
+    .modal-backdrop.modal-open {
+      opacity: 1;
+    }
+    .modal-panel {
+      opacity: 0;
+      transform: translate3d(0, 22px, 0) scale(0.95);
+      transition:
+        transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 240ms ease;
+      will-change: transform, opacity;
+    }
+    .modal-backdrop.modal-open .modal-panel {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
 
     @keyframes heroKenBurns {
       0% { transform: scale(1.04) translate3d(0%, 0%, 0); }
@@ -96,7 +169,9 @@ $medanCurrent = is_array($medanWeather['medan'] ?? null) ? $medanWeather['medan'
       will-change: transform, opacity;
     }
     @media (prefers-reduced-motion: reduce) {
-      .hero-bg-motion, .hero-glow-layer { animation: none; transform: none; }
+      html { scroll-behavior: auto; }
+      .hero-bg-motion, .hero-glow-layer, .court-ripple { animation: none; transform: none; }
+      .court-card, .court-card .court-card-img, .modal-backdrop, .modal-panel { transition: none; transform: none; opacity: 1; }
     }
   </style>
 </head>
@@ -376,8 +451,8 @@ $medanCurrent = is_array($medanWeather['medan'] ?? null) ? $medanWeather['medan'
   </footer>
 
   <!-- Modal Detail Lapangan -->
-  <div id="courtDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto custom-scroll shadow-2xl border border-slate-200">
+  <div id="courtDetailModal" class="hidden modal-backdrop fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="modal-panel bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto custom-scroll shadow-2xl border border-slate-200">
       <div class="sticky top-0 bg-white/95 backdrop-blur border-b border-slate-100 px-6 py-4 flex items-center justify-between">
         <div>
           <span id="modalCourtCode" class="text-[11px] font-bold text-lokale uppercase tracking-wider">FUT-001</span>

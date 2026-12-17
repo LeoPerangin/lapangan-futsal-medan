@@ -11,6 +11,8 @@
   let activePriceCategory = 'ALL';
   let mapInstance = null;
   let mapLayerGroup = null;
+  let cardRevealObserver = null;
+  let modalCloseTimer = null;
 
   const els = {};
 
@@ -112,10 +114,10 @@
             ? `<span class="blur-locked font-mono font-bold text-ink">${escapeHtml(c.phone_number)}</span>`
             : '<span class="italic text-muted">Belum tersedia di Google Maps</span>';
           return `
-            <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
+            <article data-court-card="${escapeHtml(c.court_code)}" tabindex="0" role="button" aria-label="Lihat detail ${escapeHtml(c.venue_name)}" class="court-card card-reveal-pending bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col justify-between focus:outline-none focus:ring-2 focus:ring-lokale">
               <div>
                 <div class="relative h-44 w-full overflow-hidden bg-slate-100">
-                  <img src="${courtImageUrl(c)}" alt="${escapeHtml(c.venue_name)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}'" class="w-full h-full object-cover" />
+                  <img src="${courtImageUrl(c)}" alt="${escapeHtml(c.venue_name)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}'" class="court-card-img w-full h-full object-cover" />
                   <div class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-sm text-xs font-extrabold text-amber-600 shadow-sm">
                     &#9733; ${Number(c.gmaps_rating || 0).toFixed(1)} <span class="text-[10px] font-semibold text-muted">(${Number(c.gmaps_review_count || 0)})</span>
                   </div>
@@ -156,20 +158,176 @@
                   <div class="text-[10px] font-bold uppercase text-muted">${escapeHtml(c.price_category)}</div>
                   <div class="text-lg font-extrabold text-lokale">${formatIdr(c.hourly_rate_idr)}<span class="text-xs font-semibold text-muted">/jam</span></div>
                 </div>
-                <button type="button" data-open-court="${escapeHtml(c.court_code)}" class="px-4 py-2 rounded-xl bg-lokale hover:bg-lokaledark text-white text-xs font-extrabold shadow-sm">
+                <button type="button" data-open-court="${escapeHtml(c.court_code)}" class="px-4 py-2 rounded-xl bg-lokale hover:bg-lokaledark text-white text-xs font-extrabold shadow-sm transition-transform duration-200 hover:scale-[1.03] active:scale-[0.96]">
                   Lihat Detail
                 </button>
               </div>
             </article>`;
         }).join('');
 
-        els.courtsGrid.querySelectorAll('[data-open-court]').forEach((btn) => {
-          btn.addEventListener('click', () => openCourtModal(btn.dataset.openCourt));
+        els.courtsGrid.querySelectorAll('[data-court-card]').forEach((cardEl) => {
+          const code = cardEl.dataset.courtCard;
+          cardEl.addEventListener('click', (e) => {
+            if (e.target && e.target.closest('a')) return;
+            const selected = global.getSelection ? String(global.getSelection() || '').trim() : '';
+            if (selected.length > 0) return;
+            triggerCardClickEffect(cardEl, e, () => openCourtModal(code));
+          });
+          cardEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              if (e.target && e.target.closest('button, a')) return;
+              e.preventDefault();
+              triggerCardClickEffect(cardEl, null, () => openCourtModal(code));
+            }
+          });
         });
+
+        observeCardReveals();
       }
     }
 
     renderMapMarkers(list);
+  }
+
+  function observeCardReveals() {
+    if (!els.courtsGrid) return;
+    const cards = Array.from(els.courtsGrid.querySelectorAll('.court-card'));
+    if (cards.length === 0) return;
+
+    const reduceMotion = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion || typeof global.IntersectionObserver === 'undefined') {
+      cards.forEach((card) => {
+        card.classList.remove('card-reveal-pending');
+        card.classList.add('card-revealed');
+      });
+      return;
+    }
+
+    if (cardRevealObserver) {
+      cardRevealObserver.disconnect();
+    }
+
+    cardRevealObserver = new global.IntersectionObserver((entries, observer) => {
+      let batchIndex = 0;
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const target = entry.target;
+        const delay = Math.min(batchIndex * 45, 225);
+        batchIndex += 1;
+        global.setTimeout(() => {
+          target.classList.remove('card-reveal-pending');
+          target.classList.add('card-revealed');
+        }, delay);
+        observer.unobserve(target);
+      });
+    }, {
+      threshold: 0.08,
+      rootMargin: '0px 0px -24px 0px',
+    });
+
+    cards.forEach((card) => cardRevealObserver.observe(card));
+  }
+
+  function triggerCardClickEffect(cardEl, event, onReady) {
+    if (!cardEl) {
+      if (typeof onReady === 'function') onReady();
+      return;
+    }
+
+    const reduceMotion = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) {
+      if (typeof onReady === 'function') onReady();
+      return;
+    }
+
+    const rect = cardEl.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const hasCoords = event && typeof event.clientX === 'number' && typeof event.clientY === 'number' && (event.clientX !== 0 || event.clientY !== 0);
+    const x = hasCoords ? (event.clientX - rect.left) : (rect.width / 2);
+    const y = hasCoords ? (event.clientY - rect.top) : (rect.height / 2);
+
+    const ripple = document.createElement('span');
+    ripple.className = 'court-ripple';
+    ripple.style.width = `${size}px`;
+    ripple.style.height = `${size}px`;
+    ripple.style.left = `${x}px`;
+    ripple.style.top = `${y}px`;
+    cardEl.appendChild(ripple);
+
+    cardEl.classList.add('court-card-pressed');
+    global.setTimeout(() => {
+      cardEl.classList.remove('court-card-pressed');
+      if (typeof onReady === 'function') onReady();
+    }, 160);
+    global.setTimeout(() => {
+      ripple.remove();
+    }, 540);
+  }
+
+  function initSmoothWheelScroll() {
+    if (!global.addEventListener || !global.requestAnimationFrame) return;
+    const reduceMotion = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) return;
+
+    const isTouchOnly = global.matchMedia && global.matchMedia('(pointer: coarse)').matches;
+    if (isTouchOnly) return;
+
+    let currentY = global.scrollY || global.pageYOffset || 0;
+    let targetY = currentY;
+    let rafId = null;
+
+    function maxScrollY() {
+      return Math.max(0, document.documentElement.scrollHeight - global.innerHeight);
+    }
+
+    function step() {
+      const diff = targetY - currentY;
+      if (Math.abs(diff) < 0.6) {
+        currentY = targetY;
+        global.scrollTo(0, currentY);
+        rafId = null;
+        return;
+      }
+      currentY += diff * 0.14;
+      global.scrollTo(0, currentY);
+      rafId = global.requestAnimationFrame(step);
+    }
+
+    global.addEventListener('scroll', () => {
+      if (rafId === null) {
+        currentY = global.scrollY || global.pageYOffset || 0;
+        targetY = currentY;
+      }
+    }, { passive: true });
+
+    global.addEventListener('wheel', (e) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey) return;
+      const target = e.target;
+      if (target && target.closest && target.closest('#futsalMap, .custom-scroll, select, textarea')) {
+        return;
+      }
+      const detailModal = document.getElementById('courtDetailModal');
+      const authModal = document.getElementById('authModal');
+      if ((detailModal && !detailModal.classList.contains('hidden')) || (authModal && !authModal.classList.contains('hidden'))) {
+        return;
+      }
+      const limit = maxScrollY();
+      if (limit <= 0) return;
+
+      e.preventDefault();
+      let delta = e.deltaY;
+      if (e.deltaMode === 1) delta *= 32;
+      if (e.deltaMode === 2) delta *= global.innerHeight;
+
+      if (rafId === null) {
+        currentY = global.scrollY || global.pageYOffset || 0;
+        targetY = currentY;
+      }
+      targetY = Math.max(0, Math.min(limit, targetY + delta));
+      if (rafId === null) {
+        rafId = global.requestAnimationFrame(step);
+      }
+    }, { passive: false });
   }
 
   function initMap() {
@@ -260,7 +418,30 @@
       </div>
     `;
 
-    document.getElementById('courtDetailModal').classList.remove('hidden');
+    const modal = document.getElementById('courtDetailModal');
+    if (modal) {
+      if (modalCloseTimer) {
+        global.clearTimeout(modalCloseTimer);
+        modalCloseTimer = null;
+      }
+      modal.classList.remove('hidden');
+      global.requestAnimationFrame(() => {
+        global.requestAnimationFrame(() => {
+          modal.classList.add('modal-open');
+        });
+      });
+    }
+  }
+
+  function closeCourtModal() {
+    const modal = document.getElementById('courtDetailModal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.remove('modal-open');
+    if (modalCloseTimer) global.clearTimeout(modalCloseTimer);
+    modalCloseTimer = global.setTimeout(() => {
+      modal.classList.add('hidden');
+      modalCloseTimer = null;
+    }, 220);
   }
 
   function formatWeatherTime(waktu) {
@@ -395,8 +576,16 @@
       renderCourts();
     });
 
-    document.getElementById('btnCloseDetailModal')?.addEventListener('click', () => {
-      document.getElementById('courtDetailModal').classList.add('hidden');
+    document.getElementById('btnCloseDetailModal')?.addEventListener('click', closeCourtModal);
+    document.getElementById('courtDetailModal')?.addEventListener('click', (e) => {
+      if (e.target && e.target.id === 'courtDetailModal') {
+        closeCourtModal();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeCourtModal();
+      }
     });
 
     document.getElementById('btnRefreshWeather')?.addEventListener('click', () => refreshWeather(true));
@@ -406,6 +595,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     bindEvents();
+    initSmoothWheelScroll();
     initMap();
     renderCourts();
     if (cfg.initialWeather && cfg.initialWeather.medan) {

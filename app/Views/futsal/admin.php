@@ -16,7 +16,7 @@ $surfaceTypes = $surface_types ?? [];
 $facilities = $facilities ?? [];
 ?>
 <!doctype html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -26,9 +26,41 @@ $facilities = $facilities ?? [];
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    html { scroll-behavior: smooth; scroll-padding-top: 80px; }
     body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: #F8FAFC; color: #0F172A; }
     .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+
+    .admin-court-row {
+      transition: background-color 0.2s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .admin-court-row:hover {
+      background-color: #F0FDF4;
+    }
+    .admin-court-row:active {
+      transform: scale(0.996);
+    }
+
+    .modal-backdrop {
+      opacity: 0;
+      transition: opacity 220ms ease;
+    }
+    .modal-backdrop.modal-open {
+      opacity: 1;
+    }
+    .modal-panel {
+      opacity: 0;
+      transform: translate3d(0, 18px, 0) scale(0.96);
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+    }
+    .modal-backdrop.modal-open .modal-panel {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .admin-court-row, .modal-backdrop, .modal-panel { transition: none; transform: none; opacity: 1; }
+    }
   </style>
 </head>
 <body class="antialiased">
@@ -95,8 +127,8 @@ $facilities = $facilities ?? [];
   </main>
 
   <!-- Modal Tambah / Edit Lapangan Futsal -->
-  <div id="courtFormModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto custom-scroll shadow-2xl border border-slate-200">
+  <div id="courtFormModal" class="hidden modal-backdrop fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="modal-panel bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto custom-scroll shadow-2xl border border-slate-200">
       <div class="sticky top-0 bg-white/95 backdrop-blur border-b border-slate-100 px-6 py-4 flex items-center justify-between">
         <div>
           <div id="courtFormSubtitle" class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Tambah Data Real Google Maps</div>
@@ -343,10 +375,14 @@ $facilities = $facilities ?? [];
         });
 
         modalEl.classList.remove('hidden');
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => modalEl.classList.add('modal-open'));
+        });
       }
 
       function closeCourtFormModal() {
-        modalEl.classList.add('hidden');
+        modalEl.classList.remove('modal-open');
+        window.setTimeout(() => modalEl.classList.add('hidden'), 200);
       }
 
       async function loadTab(tab) {
@@ -397,7 +433,7 @@ $facilities = $facilities ?? [];
                     ${rows.map((c) => {
                       const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([c.venue_name, c.address, 'Medan'].filter(Boolean).join(', '))}`;
                       return `
-                        <tr>
+                        <tr class="admin-court-row">
                           <td class="py-2.5 pr-3 font-mono font-bold text-emerald-700">${escapeHtml(c.court_code)}</td>
                           <td class="pr-3">
                             <div class="font-bold text-slate-900">${escapeHtml(c.venue_name)}</div>
